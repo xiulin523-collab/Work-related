@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>绩效目标审核 - AI校准汇总</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #f5f6f7;
+            color: #1f2329;
+            font-size: 14px;
+        }	
+
+        /* 顶部导航 */
+        .top-bar {
+            background: #fff;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            border-bottom: 1px solid #dee0e3;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #646a73;
+        }
+
+        .breadcrumb a {
+            color: #3370ff;
+            text-decoration: none;
+        }
+
+        .breadcrumb .sep { color: #c0c4cc; }
+
+        .breadcrumb .current {
+            color: #1f2329;
+            font-weight: 600;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            border: 1px solid #dee0e3;
+            background: #fff;
+            color: #1f2329;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { background: #f5f6f7; }
+
+        .btn-primary {
+            background: #3370ff;
+            color: #fff;
+            border-color: #3370ff;
+        }
+
+        .btn-primary:hover { background: #2860e1; }
+
+        /* 主内容区 */
+        .main-content {
+            margin-top: 56px;
+            padding: 24px 32px;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* AI校准区域 */
+        .ai-section {
+            background: linear-gradient(135deg, #f0f4ff 0%, #f8f0ff 100%);
+            border: 1px solid #d9e0ff;
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+        }
+
+        .ai-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .ai-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        .ai-icon {
+            width: 22px;
+            height: 22px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .ai-meta {
+            font-size: 12px;
+            color: #8f959e;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ai-refresh {
+            color: #3370ff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+        }
+
+        .ai-refresh:hover { text-decoration: underline; }
+
+        /* 校准卡片 */
+        .calibration-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .cal-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            position: relative;
+        }
+
+        .cal-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border-color: #d9e0ff;
+            transform: translateY(-1px);
+        }
+
+        .cal-card-label {
+            font-size: 12px;
+            color: #8f959e;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .cal-card-arrow {
+            font-size: 14px;
+            color: #c0c4cc;
+            transition: all 0.2s;
+        }
+
+        .cal-card:hover .cal-card-arrow {
+            color: #3370ff;
+            transform: translateX(2px);
+        }
+
+        .cal-card-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .cal-card-sub {
+            font-size: 12px;
+            color: #8f959e;
+        }
+
+        .cal-card.red .cal-card-value { color: #f54a45; }
+        .cal-card.orange .cal-card-value { color: #ff7d00; }
+        .cal-card.blue .cal-card-value { color: #3370ff; }
+
+        /* 审核列表区域 */
+        .review-section {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #e5e6eb;
+        }
+
+        .review-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #e5e6eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .review-title {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .review-filters {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-tag {
+            padding: 4px 12px;
+            border-radius: 14px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #dee0e3;
+            background: #fff;
+            color: #646a73;
+            transition: all 0.15s;
+        }
+
+        .filter-tag:hover { border-color: #3370ff; color: #3370ff; }
+        .filter-tag.active {
+            background: #eef3ff;
+            border-color: #3370ff;
+            color: #3370ff;
+            font-weight: 500;
+        }
+
+        .filter-tag .count {
+            margin-left: 4px;
+            font-weight: 600;
+        }
+
+        /* 表格 */
+        .review-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .review-table th {
+            padding: 12px 24px;
+            text-align: left;
+            font-size: 12px;
+            color: #8f959e;
+            font-weight: 500;
+            border-bottom: 1px solid #e5e6eb;
+            background: #fafbfc;
+        }
+
+        .review-table td {
+            padding: 14px 24px;
+            border-bottom: 1px solid #f0f1f2;
+            vertical-align: middle;
+        }
+
+        .review-table tr:hover td {
+            background: #fafbfc;
+        }
+
+        .review-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .person-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #e8eaed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #646a73;
+            flex-shrink: 0;
+        }
+
+        .person-name {
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .person-dept {
+            font-size: 12px;
+            color: #8f959e;
+            margin-top: 1px;
+        }
+
+        .issue-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .issue-tag {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .issue-tag.red {
+            background: #fef0f0;
+            color: #f54a45;
+        }
+
+        .issue-tag.orange {
+            background: #fff7e6;
+            color: #ff7d00;
+        }
+
+        .issue-tag.blue {
+            background: #eef3ff;
+            color: #3370ff;
+        }
+
+
+
+        .goal-count {
+            font-size: 14px;
+            color: #1f2329;
+        }
+
+        .arrive-time {
+            font-size: 13px;
+            color: #8f959e;
+        }
+
+        .action-link {
+            color: #3370ff;
+            text-decoration: none;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .action-link:hover { text-decoration: underline; }
+
+        /* 模态弹窗 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 12px;
+            width: 640px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .modal-header {
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid #e5e6eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            background: #fff;
+            border-radius: 12px 12px 0 0;
+            z-index: 1;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: none;
+            font-size: 18px;
+            color: #8f959e;
+            cursor: pointer;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover { background: #f0f1f2; color: #1f2329; }
+
+        .modal-body {
+            padding: 20px 24px;
+        }
+
+        .detail-item {
+            padding: 14px 0;
+            border-bottom: 1px solid #f0f1f2;
+        }
+
+        .detail-item:last-child { border-bottom: none; }
+
+        .detail-person {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .detail-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #e8eaed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: #646a73;
+        }
+
+        .detail-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .detail-desc {
+            font-size: 13px;
+            color: #646a73;
+            line-height: 1.6;
+            padding-left: 32px;
+        }
+
+        .detail-goal {
+            font-size: 12px;
+            color: #8f959e;
+            margin-top: 4px;
+            padding-left: 32px;
+        }
+
+        .detail-goal em {
+            font-style: normal;
+            color: #1f2329;
+        }
+
+        .modal-summary {
+            background: #fafbfc;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #646a73;
+            line-height: 1.6;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 32px;
+            color: #8f959e;
+        }
+
+        .empty-state .icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        /* 批量操作栏 */
+        .batch-bar {
+            padding: 12px 24px;
+            background: #fafbfc;
+            border-top: 1px solid #e5e6eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .batch-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: #646a73;
+        }
+
+        .checkbox {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .batch-right {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 5px 14px;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid #dee0e3;
+            background: #fff;
+            color: #1f2329;
+        }
+
+        .btn-sm:hover { background: #f5f6f7; }
+
+        .btn-sm.primary {
+            background: #3370ff;
+            color: #fff;
+            border-color: #3370ff;
+        }
+
+        .btn-sm.primary:hover { background: #2860e1; }
+
+        .btn-sm.reject {
+            color: #f54a45;
+            border-color: #f54a45;
+        }
+
+        .btn-sm.reject:hover { background: #fef0f0; }
+
+    </style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<div class="top-bar">
+    <div class="breadcrumb">
+        <a href="#">待办任务</a>
+        <span class="sep">/</span>
+        <span class="current">2025 H1 绩效目标审核</span>
+    </div>
+    <div class="top-actions">
+        <span style="font-size: 12px; color: #8f959e;">审核截止：2025-02-15</span>
+    </div>
+</div>
+
+<!-- 主内容 -->
+<div class="main-content">
+
+    <!-- AI校准概览 -->
+    <div class="ai-section">
+        <div class="ai-section-header">
+            <div class="ai-section-title">
+                <div class="ai-icon">AI</div>
+                目标校准分析
+                <span style="font-size: 12px; font-weight: 400; color: #8f959e; margin-left: 4px;">· 覆盖 48 人</span>
+            </div>
+            <div class="ai-meta">
+                <span>更新于 10 分钟前</span>
+                <span class="ai-refresh" onclick="refreshAI()">↻ 重新分析</span>
+            </div>
+        </div>
+        <div class="calibration-cards">
+            <div class="cal-card red" onclick="openModal('alignment')">
+                <div class="cal-card-label">
+                    目标对齐问题
+                    <span class="cal-card-arrow">›</span>
+                </div>
+                <div class="cal-card-value">7<span style="font-size: 14px; font-weight: 400; color: #8f959e;"> 人</span></div>
+                <div class="cal-card-sub">存在目标未与上级对齐</div>
+            </div>
+            <div class="cal-card orange" onclick="openModal('weight')">
+                <div class="cal-card-label">
+                    权重异常
+                    <span class="cal-card-arrow">›</span>
+                </div>
+                <div class="cal-card-value">5<span style="font-size: 14px; font-weight: 400; color: #8f959e;"> 人</span></div>
+                <div class="cal-card-sub">权重分配不符合规范</div>
+            </div>
+            <div class="cal-card blue" onclick="openModal('smart')">
+                <div class="cal-card-label">
+                    描述待改进
+                    <span class="cal-card-arrow">›</span>
+                </div>
+                <div class="cal-card-value">12<span style="font-size: 14px; font-weight: 400; color: #8f959e;"> 人</span></div>
+                <div class="cal-card-sub">目标描述不够SMART</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 审核列表 -->
+    <div class="review-section">
+        <div class="review-header">
+            <div class="review-title">待审核人员 <span style="font-weight: 400; color: #8f959e; font-size: 13px; margin-left: 4px;">48人</span></div>
+            <div class="review-filters">
+                <div class="filter-tag active" onclick="filterBy(this, 'all')">全部<span class="count">48</span></div>
+                <div class="filter-tag" onclick="filterBy(this, 'issue')">有问题<span class="count" style="color:#f54a45;">18</span></div>
+				<div class="filter-tag" onclick="filterBy(this, 'pass')">无AI校准问题<span class="count">24</span></div>
+                <div class="filter-tag" onclick="filterBy(this, 'pending')">分析中<span class="count">6</span></div>
+            </div>
+        </div>
+
+        <table class="review-table">
+            <thead>
+                <tr>
+                    <th style="width: 40px;"><input type="checkbox" class="checkbox" onclick="toggleAll(this)"></th>
+                    <th>姓名</th>
+                    <th>目标数</th>
+                    <th>AI校准结果</th>
+                    <th>到达时间</th>
+                    <th style="width: 80px;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="checkbox" class="checkbox"></td>
+                    <td>
+                        <div class="person-info">
+                            <div class="avatar">张</div>
+                            <div>
+                                <div class="person-name">张明远</div>
+                                <div class="person-dept">前端开发组</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="goal-count">5</span></td>
+                    <td>
+                        <div class="issue-tags">
+                            <span class="issue-tag red">对齐缺失</span>
+                            <span class="issue-tag orange">权重异常</span>
+                        </div>
+                    </td>
+                    <td><span class="arrive-time">01-10 09:30</span></td>
+                    <td><a class="action-link" href="#">审核</a></td>
+                </tr>
+                <tr>
+                    <td><input type="checkbox" class="checkbox"></td>
+                    <td>
+                        <div class="person-info">
+                            <div class="avatar">李</div>
+                            <div>
+                                <div class="person-name">李思琪</div>
+                                <div class="person-dept">后端开发组</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="goal-count">4</span></td>
+                    <td>
+                        <div class="issue-tags">
+                            <span class="issue-tag blue">描述待改进</span>
+                        </div>
+                    </td>
+                    <td><span class="arrive-time">01-10 10:15</span></td>
+                    <td><a class="action-link" href="#">审核</a></td>
+                </tr>
+                <tr>
+                    <td><input type="checkbox" class="checkbox"></td>
+                    <td>
+                        <div class="person-info">
+                            <div class="avatar">王</div>
+                            <div>
+                                <div class="person-name">王建华</div>
+                                <div class="person-dept">测试组</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="goal-count">4</span></td>
+                    <td><span class="tag-pass"></span></td>
+                    <td><span class="arrive-time">01-10 11:00</span></td>
+                    <td><a class="action-link" href="#">审核</a></td>
+                </tr>
+                <tr>
+                    <td><input type="checkbox" class="checkbox"></td>
+                    <td>
+                        <div class="person-info">
+                            <div class="avatar">赵</div>
+                            <div>
+                                <div class="person-name">赵小雨</div>
+                                <div class="person-dept">前端开发组</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="goal-count">5</span></td>
+                    <td>
+                        <div class="issue-tags">
+                            <span class="issue-tag red">对齐缺失</span>
+                            <span class="issue-tag blue">描述待改进</span>
+                        </div>
+                    </td>
+                    <td><span class="arrive-time">01-10 14:20</span></td>
+                    <td><a class="action-link" href="#">审核</a></td>
+                </tr>
+                <tr>
+                    <td><input type="checkbox" class="checkbox"></td>
+                    <td>
+                        <div class="person-info">
+                            <div class="avatar">刘</div>
+                            <div>
+                                <div class="person-name">刘博文</div>
+                                <div class="person-dept">后端开发组</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="goal-count">3</span></td>
+                    <td><span class="tag-pass"></span></td>
+                    <td><span class="arrive-time">01-10 16:45</span></td>
+                    <td><a class="action-link" href="#">审核</a></td>
+                </tr>
+                <tr>
+                    <td><input type="checkbox" class="checkbox"></td>
+                    <td>
+                        <div class="person-info">
+                            <div class="avatar">陈</div>
+                            <div>
+                                <div class="person-name">陈晓峰</div>
+                                <div class="person-dept">产品设计组</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="goal-count">4</span></td>
+                    <td>
+                        <div class="issue-tags">
+                            <span class="issue-tag orange">权重异常</span>
+                        </div>
+                    </td>
+                    <td><span class="arrive-time">01-11 09:10</span></td>
+                    <td><a class="action-link" href="#">审核</a></td>
+                </tr>
+                <tr>
+                    <td><input type="checkbox" class="checkbox"></td>
+                    <td>
+                        <div class="person-info">
+                            <div class="avatar">孙</div>
+                            <div>
+                                <div class="person-name">孙丽娜</div>
+                                <div class="person-dept">测试组</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="goal-count">5</span></td>
+                    <td>
+                        <span style="font-size: 12px; color: #8f959e;">⏳ 分析中...</span>
+                    </td>
+                    <td><span class="arrive-time">01-12 08:30</span></td>
+                    <td><a class="action-link" href="#">审核</a></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- 底部批量操作 -->
+        <div class="batch-bar">
+            <div class="batch-left">
+                <span>已选 <strong id="selectedCount">0</strong> 人</span>
+            </div>
+            <div class="batch-right">
+                <button class="btn-sm reject">批量退回</button>
+                <button class="btn-sm primary">批量通过</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- 模态弹窗：对齐问题详情 -->
+<div class="modal-overlay" id="modal-alignment">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">
+                <span style="color: #f54a45;">●</span> 目标对齐问题 · 7人
+            </div>
+            <button class="modal-close" onclick="closeModal('alignment')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-summary">
+                共 7 人存在目标未与上级目标对齐的情况。主要集中在<strong>前端开发组</strong>（3人）和<strong>产品设计组</strong>（2人），建议关注是否存在目标理解偏差。
+            </div>
+            <div class="detail-item">
+                <div class="detail-person">
+                    <div class="detail-avatar">张</div>
+                    <div class="detail-name">张明远</div>
+                </div>
+                <div class="detail-desc">
+                    目标"优化前端打包速度"未能对齐上级目标"提升产品交付效率"。建议补充与交付效率的关联说明，或增加一个直接关联的交付效率目标。
+                </div>
+                <div class="detail-goal">
+                    相关目标：<em>优化前端打包速度，构建时间减少50%</em>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-person">
+                    <div class="detail-avatar">赵</div>
+                    <div class="detail-name">赵小雨</div>
+                </div>
+                <div class="detail-desc">
+                    目标"学习 Rust 语言并完成一个 Side Project"属于个人成长类目标，与上级任何目标均无对齐关系。建议转为发展目标或替换为与团队方向相关的技术目标。
+                </div>
+                <div class="detail-goal">
+                    相关目标：<em>学习 Rust 语言并完成一个 Side Project</em>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-person">
+                    <div class="detail-avatar">周</div>
+                    <div class="detail-name">周佳怡</div>
+                </div>
+                <div class="detail-desc">
+                    目标"完成设计系统文档整理"与上级目标"建立统一设计规范体系"存在隐性关联但未显式对齐。建议在目标描述中明确与设计规范体系的关系。
+                </div>
+                <div class="detail-goal">
+                    相关目标：<em>完成设计系统文档整理，涵盖30+组件</em>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 模态弹窗：权重异常详情 -->
+<div class="modal-overlay" id="modal-weight">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">
+                <span style="color: #ff7d00;">●</span> 权重异常 · 5人
+            </div>
+            <button class="modal-close" onclick="closeModal('weight')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-summary">
+                共 5 人的目标权重分配不符合规范（单项权重应在5%-40%之间，总和为100%）。
+            </div>
+            <div class="detail-item">
+                <div class="detail-person">
+                    <div class="detail-avatar">张</div>
+                    <div class="detail-name">张明远</div>
+                </div>
+                <div class="detail-desc">
+                    目标"提升用户体验满意度"权重设为 <strong style="color: #f54a45;">50%</strong>，超出单项上限40%。建议拆分为2个子目标或降低权重。
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-person">
+                    <div class="detail-avatar">陈</div>
+                    <div class="detail-name">陈晓峰</div>
+                </div>
+                <div class="detail-desc">
+                    目标"参与团队代码评审"权重仅为 <strong style="color: #ff7d00;">3%</strong>，低于单项下限5%。如果该目标重要性不足，建议合并到其他目标中。
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 模态弹窗：描述待改进详情 -->
+<div class="modal-overlay" id="modal-smart">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">
+                <span style="color: #3370ff;">●</span> 描述待改进 · 12人
+            </div>
+            <button class="modal-close" onclick="closeModal('smart')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-summary">
+                共 12 人的部分目标描述不够 SMART（缺少可衡量指标、时间节点不明确等）。这是最常见的问题类型，建议在审核反馈中引导下属补充量化标准。
+            </div>
+            <div class="detail-item">
+                <div class="detail-person">
+                    <div class="detail-avatar">李</div>
+                    <div class="detail-name">李思琪</div>
+                </div>
+                <div class="detail-desc">
+                    目标"提升代码质量"缺少可衡量的指标。建议补充具体指标，如"代码评审通过率提升至95%"或"线上 Bug 数量降低30%"。
+                </div>
+                <div class="detail-goal">
+                    相关目标：<em>提升代码质量，减少线上问题</em>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-person">
+                    <div class="detail-avatar">赵</div>
+                    <div class="detail-name">赵小雨</div>
+                </div>
+                <div class="detail-desc">
+                    目标"完善监控报警体系"缺少时间节点和完成标准。建议明确"Q1完成核心链路监控覆盖率达到90%"等具体里程碑。
+                </div>
+                <div class="detail-goal">
+                    相关目标：<em>完善监控报警体系，保障线上稳定性</em>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 模态弹窗：无问题详情 -->
+<div class="modal-overlay" id="modal-pass">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">
+                <span style="color: #34c724;">●</span> 无问题 · 24人
+            </div>
+            <button class="modal-close" onclick="closeModal('pass')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-summary">
+                共 24 人的目标设定通过AI校准检查，目标对齐、权重分配、描述质量均符合规范。可优先批量通过审核。
+            </div>
+            <div class="empty-state">
+                <div class="icon">✅</div>
+                <div>这些同学的目标设定良好，无需额外关注</div>
+                <div style="margin-top: 8px; font-size: 12px;">可在列表中筛选"无问题"后批量通过</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openModal(type) {
+        document.getElementById('modal-' + type).classList.add('show');
+    }
+
+    function closeModal(type) {
+        document.getElementById('modal-' + type).classList.remove('show');
+    }
+
+    // 点击遮罩关闭
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('show');
+            }
+        });
+    });
+
+    function filterBy(el, type) {
+        document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function toggleAll(checkbox) {
+        const checkboxes = document.querySelectorAll('.review-table tbody .checkbox');
+        checkboxes.forEach(cb => cb.checked = checkbox.checked);
+        updateCount();
+    }
+
+    document.querySelectorAll('.review-table tbody .checkbox').forEach(cb => {
+        cb.addEventListener('change', updateCount);
+    });
+
+    function updateCount() {
+        const count = document.querySelectorAll('.review-table tbody .checkbox:checked').length;
+        document.getElementById('selectedCount').textContent = count;
+    }
+
+    function refreshAI() {
+        alert('已触发重新分析，预计1-2分钟后完成');
+    }
+</script>
+
+</body>
+</html>
